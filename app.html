@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standardgerichte prüfen</title>
+<style>
+:root {
+  --bg: #f7f7f5; --surface: #ffffff; --soft: #fafaf9; --line: #ececea; --line2: #dddddb;
+  --ink: #18181b; --ink2: #3f3f46; --muted: #71717a; --faint: #a1a1aa;
+  --green: #15803d; --green-bg: #e9f6ee; --blue: #1d4ed8; --blue-bg: #e9effd;
+  --red: #b42318; --red-bg: #fcecea; --amber: #a15c07; --amber-bg: #fdf3df;
+  --violet: #6d28d9; --violet-bg: #f2edfd;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button:disabled, input:disabled, select:disabled { cursor: default; }
+.page { max-width: 1400px; margin: 0 auto; padding: 32px 28px 140px; }
+
+/* Kopf */
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.015em; margin: 0; }
+.sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.sub b { color: var(--ink); font-weight: 500; }
+.actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.state { font-size: 12.5px; color: var(--muted); margin-right: 6px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.state.dirty::before { background: var(--amber); }
+.state.conflict::before { background: var(--red); }
+.btn { font-size: 13px; padding: 7px 13px; border-radius: 8px; border: 1px solid var(--line2); background: var(--surface); cursor: pointer; white-space: nowrap; }
+.btn:hover:not(:disabled) { background: #f3f3f1; }
+.btn:disabled { color: var(--faint); }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn.primary:hover:not(:disabled) { background: #2d2d33; }
+.btn.primary:disabled { background: #d4d4d8; border-color: #d4d4d8; color: #fff; }
+.btn.small { padding: 4px 10px; font-size: 12.5px; }
+kbd { font: 11px ui-monospace, monospace; color: var(--faint); margin-left: 6px; }
+
+/* Hinweisleisten */
+.banner { margin-top: 20px; border-radius: 10px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13.5px; }
+.banner.ro { background: var(--blue-bg); color: #1e3a8a; }
+.banner.conflict { background: var(--red-bg); color: #7a1a12; }
+.banner .grow { flex: 1; min-width: 240px; }
+
+/* Reiter */
+.tabs { display: flex; gap: 4px; margin: 24px 0 0; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; background: none; padding: 9px 12px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 14px; }
+.tabs button:hover { color: var(--ink); }
+.tabs button.on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 500; }
+.tabs .n { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 6px; border-radius: 9px; font-size: 11.5px; background: #efefec; color: var(--muted); }
+.tabs .n.hot { background: var(--amber-bg); color: var(--amber); }
+
+/* Fortschritt */
+.progress { margin: 22px 0 18px; display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.progress .big { font-size: 13px; color: var(--muted); min-width: 230px; }
+.progress .big b { color: var(--ink); font-size: 20px; font-weight: 600; margin-right: 4px; font-variant-numeric: tabular-nums; }
+.bar { flex: 1; min-width: 200px; height: 6px; border-radius: 3px; background: var(--line); display: flex; overflow: hidden; }
+.bar span { height: 100%; transition: width .25s; }
+.legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+/* Werkzeugleiste */
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.seg { display: inline-flex; background: #ededea; border-radius: 9px; padding: 2px; }
+.seg button { border: 0; background: none; padding: 5px 12px; border-radius: 7px; color: var(--muted); cursor: pointer; font-size: 13px; white-space: nowrap; }
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.07); }
+.seg .n { color: var(--faint); margin-left: 5px; font-variant-numeric: tabular-nums; }
+.search { margin-left: auto; position: relative; }
+.search input { width: 260px; padding: 7px 10px 7px 32px; border: 1px solid var(--line2); border-radius: 8px; background: var(--surface); }
+.search input:focus { outline: none; border-color: #a1a1aa; }
+.search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); }
+
+/* Tabelle */
+.tablewrap { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { font-size: 12px; font-weight: 500; color: var(--muted); text-align: left; padding: 10px 12px; background: var(--soft);
+  border-bottom: 1px solid var(--line); white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+th.sort { cursor: pointer; user-select: none; } th.sort:hover { color: var(--ink); }
+th.sort.on::after { content: " ↓"; } th.sort.on.asc::after { content: " ↑"; }
+td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+tr.row { box-shadow: inset 3px 0 0 transparent; }
+tr.row:hover { background: #fbfbfa; }
+tr.row.d-uebernehmen { box-shadow: inset 3px 0 0 var(--green); }
+tr.row.d-zusammenlegen { box-shadow: inset 3px 0 0 var(--blue); }
+tr.row.d-ablehnen, tr.row.d-entfernen { box-shadow: inset 3px 0 0 var(--red); }
+tr.row.d-ablehnen .rename, tr.row.d-entfernen .rename { text-decoration: line-through; color: var(--faint); }
+tr.row.d-zusammenlegen .rename { color: var(--muted); }
+.c-sel, .c-exp { width: 1%; padding-right: 0; }
+.c-num { text-align: right; font-variant-numeric: tabular-nums; width: 1%; white-space: nowrap; }
+.c-dec { width: 1%; }
+.c-target { min-width: 170px; }
+.c-note { min-width: 170px; width: 18%; }
+input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--ink); cursor: pointer; }
+.exp { border: 0; background: none; padding: 4px; border-radius: 6px; cursor: pointer; color: var(--faint); display: flex; }
+.exp:hover { background: #efefec; color: var(--ink); }
+.exp svg { transition: transform .15s; }
+tr.open .exp svg { transform: rotate(90deg); color: var(--ink); }
+td.name { min-width: 230px; }
+.namebox { display: flex; align-items: center; gap: 4px; }
+.rename { flex: 1; min-width: 0; font-weight: 500; border: 1px solid transparent; border-radius: 6px; padding: 4px 7px; margin-left: -8px; background: transparent; }
+.rename:hover:not(:disabled) { border-color: var(--line2); }
+.rename:focus { outline: none; border-color: #a1a1aa; background: var(--surface); }
+.chg { display: inline-flex; color: var(--blue); background: var(--blue-bg); border-radius: 6px; padding: 3px; cursor: help; }
+.orig { font-size: 12px; color: var(--faint); margin-top: 1px; }
+.pill { display: inline-block; font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: #f0f0ee; color: var(--muted); white-space: nowrap; }
+.pill.neu { background: var(--violet-bg); color: var(--violet); }
+.pill.added { background: var(--green-bg); color: var(--green); }
+.plus { color: var(--blue); font-size: 12px; margin-left: 3px; }
+.zero { color: var(--faint); }
+.diet { font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.warn { font-size: 12px; color: var(--amber); background: var(--amber-bg); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.note { width: 100%; padding: 5px 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; font-size: 13px; color: var(--ink2); }
+.note::placeholder { color: #c4c4c8; }
+.note:hover:not(:disabled) { border-color: var(--line2); }
+.note:focus { outline: none; border-color: #a1a1aa; background: var(--surface); }
+.note.has { background: #fffbeb; border-color: #f6e7b8; }
+
+/* Entscheidung */
+.dec { display: inline-flex; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.dec button { border: 0; background: none; padding: 5px 10px; font-size: 12.5px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.dec button + button { border-left: 1px solid var(--line); }
+.dec button:hover:not(:disabled) { background: #f5f5f3; color: var(--ink); }
+.dec button.on.uebernehmen { background: var(--green-bg); color: var(--green); font-weight: 500; }
+.dec button.on.zusammenlegen { background: var(--blue-bg); color: var(--blue); font-weight: 500; }
+.dec button.on.ablehnen, .dec button.on.entfernen { background: var(--red-bg); color: var(--red); font-weight: 500; }
+.dec button.on.behalten { background: #f0f0ee; color: var(--ink2); }
+.target { width: 100%; padding: 5px 9px; border: 1px solid #bfd0f7; border-radius: 7px; background: var(--blue-bg); color: var(--blue); }
+.target::placeholder { color: #7b97dc; }
+.target:focus { outline: none; border-color: var(--blue); background: var(--surface); }
+.merged { font-size: 12.5px; color: var(--muted); }
+.merged b { font-weight: 500; color: var(--blue); }
+
+/* Aufgeklappte Zeile */
+tr.detail > td { background: var(--soft); padding: 0; }
+.panel { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 32px; padding: 18px 22px 24px 70px; }
+h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; margin: 0 0 9px; }
+h3 .n { color: var(--faint); margin-left: 4px; }
+aside h3:not(:first-child) { margin-top: 22px; }
+.item { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; margin-bottom: 6px; }
+.item-h { display: flex; gap: 12px; align-items: center; width: 100%; background: none; border: 0; padding: 8px 12px; cursor: pointer; text-align: left; }
+.item-h .id { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; min-width: 42px; }
+.item-h .bez { flex: 1; }
+.item-h svg { color: var(--faint); transition: transform .15s; }
+.item.open .item-h svg { transform: rotate(90deg); }
+.item-b { display: none; padding: 0 12px 12px 66px; font-size: 13px; color: var(--ink2); }
+.item.open .item-b { display: block; }
+.item-b ul { margin: 0 0 8px; padding-left: 16px; }
+.item-b .grund { color: var(--muted); border-left: 2px solid var(--line2); padding-left: 10px; }
+.tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--violet-bg); color: var(--violet); white-space: nowrap; }
+.tag.from { background: var(--blue-bg); color: var(--blue); }
+.empty { color: var(--faint); font-size: 13px; }
+.quote { margin: 0; font-size: 13.5px; color: var(--ink2); border-left: 2px solid var(--violet); padding-left: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { position: relative; font-size: 12.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line2); background: var(--surface); cursor: pointer; color: var(--ink2); }
+.chip:hover:not(:disabled) { border-color: var(--faint); }
+.chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip.diff::after { content: ""; position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); border: 2px solid var(--soft); }
+.chip .n { color: var(--faint); margin-left: 4px; }
+.chip.sim:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+.hint { font-size: 12px; color: var(--faint); margin-top: 6px; }
+.dietrow { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+select.dietsel { padding: 5px 8px; border: 1px solid var(--line2); border-radius: 7px; background: var(--surface); }
+.was { font-size: 12px; color: var(--blue); }
+
+/* Änderungen */
+.vgroup { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-top: 18px; overflow: hidden; }
+.vhead { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--soft); flex-wrap: wrap; }
+.vhead b { font-weight: 600; }
+.vhead .muted { color: var(--muted); font-size: 13px; }
+.vhead .right { margin-left: auto; font-size: 12.5px; color: var(--muted); }
+.log { list-style: none; margin: 0; padding: 0; }
+.log li { display: grid; grid-template-columns: 52px 130px 1fr; gap: 12px; padding: 9px 16px; border-bottom: 1px solid var(--line); font-size: 13.5px; align-items: baseline; }
+.log li:last-child { border-bottom: 0; }
+.log .time { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.log .art { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: #f0f0ee; color: var(--muted); justify-self: start; white-space: nowrap; }
+.art.Name, .art.Ernährungsform, .art.Zutaten { background: var(--blue-bg); color: var(--blue); }
+.art.Übernommen { background: var(--green-bg); color: var(--green); }
+.art.Zusammengelegt { background: var(--blue-bg); color: var(--blue); }
+.art.Abgelehnt, .art.Entfernt { background: var(--red-bg); color: var(--red); }
+.art.Notiz { background: #fffbeb; color: var(--amber); }
+.log .empty { grid-column: 1 / -1; display: block; }
+
+/* Versionen */
+.where { margin: 22px 0 6px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.where code { font: 12.5px ui-monospace, "Cascadia Mono", monospace; color: var(--ink2); background: var(--surface); border: 1px solid var(--line); padding: 3px 8px; border-radius: 6px; }
+.where .grow { flex: 1; }
+.tree { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px 0; margin-top: 12px; }
+.node { display: flex; align-items: center; gap: 10px; padding: 7px 16px; font-size: 13.5px; }
+.node:hover { background: #fbfbfa; }
+.node .ico { color: var(--faint); display: flex; }
+.node.folder .ico { color: #c08a1e; }
+.node .nm { font-weight: 500; }
+.node.file .nm { font-weight: 400; font-family: ui-monospace, "Cascadia Mono", monospace; font-size: 12.5px; color: var(--ink2); }
+.node .meta { color: var(--muted); font-size: 12.5px; }
+.node .size { margin-left: auto; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.node .tw { border: 0; background: none; padding: 2px; cursor: pointer; color: var(--faint); display: flex; }
+.node .tw svg { transition: transform .15s; }
+.node.expanded .tw svg { transform: rotate(90deg); }
+.node .tw.none { visibility: hidden; }
+.node .open-btn { margin-left: auto; }
+.node.current { background: #f6f8fe; }
+
+/* Mehrfachauswahl, Dialog, Meldungen */
+.bulk { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 12px;
+  padding: 7px 8px 7px 16px; display: flex; gap: 6px; align-items: center; box-shadow: 0 12px 32px rgba(0,0,0,.2); font-size: 13px; z-index: 5; white-space: nowrap; }
+.bulk[hidden] { display: none; }
+.bulk .count { margin-right: 8px; }
+.bulk button { border: 0; background: rgba(255,255,255,.1); color: #fff; padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+.bulk button:hover { background: rgba(255,255,255,.2); }
+.bulk button.x { background: none; color: #a1a1aa; }
+.bulk input { width: 220px; padding: 6px 9px; border-radius: 8px; border: 0; background: rgba(255,255,255,.12); color: #fff; }
+.bulk input::placeholder { color: #a1a1aa; }
+dialog { border: 0; border-radius: 14px; padding: 0; width: min(520px, 92vw); box-shadow: 0 24px 60px rgba(0,0,0,.25); color: var(--ink); }
+dialog::backdrop { background: rgba(24,24,27,.35); }
+.dlg { padding: 22px 24px 18px; }
+.dlg h2 { font-size: 18px; margin: 0 0 6px; font-weight: 600; }
+.dlg p { margin: 0 0 12px; color: var(--muted); font-size: 13.5px; }
+.dlg ul { margin: 0 0 14px; padding: 0; list-style: none; }
+.dlg li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.dlg li .d { color: var(--faint); }
+.dlg li b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.dlg .problem { background: var(--red-bg); color: #7a1a12; border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 12px; }
+.dlg .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.toast { position: fixed; right: 24px; bottom: 24px; background: var(--surface); border: 1px solid var(--line2); border-radius: 10px;
+  padding: 10px 14px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.08); opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; max-width: 380px; z-index: 6; }
+.toast.show { opacity: 1; transform: none; }
+.foot { color: var(--faint); font-size: 12px; margin-top: 12px; }
+[hidden] { display: none !important; }
+@media (max-width: 900px) { .panel { grid-template-columns: 1fr; padding-left: 22px; } .search { margin-left: 0; } .log li { grid-template-columns: 46px 1fr; } .log .text { grid-column: 1 / -1; } }
+/* Startseite und Zusätze zum Mock-up */
+.crumb { border: 0; background: none; padding: 0; margin-bottom: 6px; color: var(--muted); cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
+.crumb:hover { color: var(--ink); }
+.crumb svg { transform: rotate(180deg); }
+h2.sec { font-size: 15px; font-weight: 600; margin: 34px 0 10px; display: flex; align-items: baseline; gap: 10px; }
+h2.sec .foot { margin: 0; font-weight: 400; }
+.start td, .start th { padding: 10px 14px; }
+.start td.c-act { text-align: right; white-space: nowrap; width: 1%; }
+.start tr.click { cursor: pointer; }
+.start .nm { font-weight: 500; }
+.start .muted { color: var(--muted); font-size: 13px; }
+.start .mono, code.p { font: 12.5px ui-monospace, "Cascadia Mono", monospace; color: var(--ink2); }
+.start .empty-row td { color: var(--faint); text-align: center; padding: 26px; }
+.uploadrow { display: flex; gap: 12px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.banner.info { background: #f3f3f1; color: var(--ink2); }
+.banner.amber { background: var(--amber-bg); color: #6b3d05; }
+.state.offline::before { background: var(--red); }
+.state.busy::before { background: var(--faint); animation: puls 1s infinite alternate; }
+@keyframes puls { to { opacity: .3; } }
+.fehlerbox { margin-top: 40px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; max-width: 720px; }
+.fehlerbox h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+.fehlerbox p { margin: 0 0 14px; color: var(--ink2); }
+.node.warn .nm { color: var(--red); }
+.setup { margin-top: 28px; display: grid; gap: 12px; max-width: 820px; }
+.step { display: flex; gap: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+.step.dim { opacity: .55; }
+.step .nr { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+.step.dim .nr { background: var(--faint); }
+.step p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
+.step .grow { flex: 1; }
+.importbox { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; font-size: 13.5px; color: var(--ink2); }
+.importbox .uploadrow { margin-top: 10px; }
+.pfadfeld { flex: 1; min-width: 280px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; }
+.loading { color: var(--faint); padding: 60px 0; text-align: center; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div id="loading" class="loading">Lädt …</div>
+
+  <!-- Startseite: Einrichtung, Prüfungen, Import -------------------------------- -->
+  <section id="start" class="start" hidden>
+    <header><div><h1>Standardgerichte prüfen</h1><div class="sub" id="start-sub"></div></div></header>
+    <div id="setup"></div>
+    <div id="start-main">
+      <h2 class="sec">Prüfungen</h2>
+      <div class="tablewrap"><table><thead><tr><th>Prüfung</th><th>Lauf</th><th>Version</th><th>Zuletzt gespeichert</th><th></th></tr></thead><tbody id="start-pruefungen"></tbody></table></div>
+      <h2 class="sec">Daten importieren</h2>
+      <div class="importbox">
+        <div><b>Du hast Daten bekommen?</b> Meist ist es eine ZIP-Datei, manchmal ein Ordner. Wähle sie hier aus; daraus wird eine neue Prüfung.</div>
+        <div class="uploadrow"><button class="btn primary" id="zipbtn">ZIP-Datei wählen …</button><button class="btn" id="upload">Ordner wählen …</button></div>
+        <input type="file" id="zipinput" accept=".zip,application/zip" multiple hidden>
+        <input type="file" id="uploadinput" webkitdirectory multiple hidden>
+      </div>
+      <h2 class="sec">Bereitliegende Läufe</h2>
+      <p class="foot" style="margin:-4px 0 10px" id="start-laeufe-ort"></p>
+      <div class="tablewrap"><table><thead><tr><th>Lauf</th><th>Erstellt</th><th class="c-num">Mensagerichte</th><th class="c-num">Neue Vorschläge</th><th></th></tr></thead><tbody id="start-laeufe"></tbody></table></div>
+      <h2 class="sec">Speicherort</h2>
+      <div class="importbox"><div>Deine Prüfungen liegen in <code class="p" id="ort"></code></div>
+        <div class="uploadrow"><button class="btn small" data-ort="oeffnen">Im Ordner anzeigen</button><button class="btn small" data-ort="dialog">Anderen Ordner wählen …</button></div></div>
+      <div class="uploadrow" style="margin-top:40px"><button class="btn small" id="quit">Tool beenden</button>
+        <span class="foot" style="margin:0">Beendet das Tool. Deine Prüfungen bleiben gespeichert.</span></div>
+    </div>
+  </section>
+
+  <section id="ende" hidden><div class="fehlerbox"><h2>Das Tool ist beendet</h2>
+    <p>Alle Prüfungen sind gespeichert. Du kannst dieses Fenster schließen. Zum Weiterarbeiten das Tool wieder starten
+    (start.bat doppelklicken oder Claude bitten: „Starte Standardgerichte prüfen“).</p></div></section>
+
+  <!-- Fehler ------------------------------------------------------------------------ -->
+  <section id="fehler" hidden><div class="fehlerbox"><h2>Die Prüfung lässt sich nicht öffnen</h2><p id="fehler-text"></p>
+    <button class="btn primary" id="retry">Erneut versuchen</button> <button class="btn" data-home="1">Alle Prüfungen</button></div></section>
+
+  <!-- Prüfung ---------------------------------------------------------------------- -->
+  <section id="app" hidden>
+  <header>
+    <div>
+      <button class="crumb" data-home="1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 6 6 6-6 6"/></svg>Alle Prüfungen</button>
+      <h1>Standardgerichte prüfen</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="actions">
+      <span class="state" id="state"></span>
+      <button class="btn" id="save" title="Strg+S">Speichern</button>
+      <button class="btn" id="export" title="Excel-Datei mit den Standardgerichten, Zuordnungen und Änderungen dieser Version">Exportieren</button>
+      <button class="btn primary" id="apply">Entscheidungen anwenden</button>
+    </div>
+  </header>
+
+  <div id="banners"></div>
+
+  <nav class="tabs" id="tabs"></nav>
+
+  <section id="tab-liste">
+    <section class="progress" id="progress"></section>
+    <div class="toolbar">
+      <div class="seg" id="views"></div>
+      <div class="seg" id="status"></div>
+      <label class="search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="q" placeholder="Standardgericht oder Mensagericht suchen">
+      </label>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th class="c-sel"><input type="checkbox" id="all" title="Alle sichtbaren auswählen"></th>
+          <th class="c-exp"></th>
+          <th class="sort" data-k="name">Standardgericht</th>
+          <th>Herkunft</th>
+          <th class="sort c-num" data-k="n">Gerichte</th>
+          <th>Ernährungsform</th>
+          <th>Entscheidung</th>
+          <th>Zusammenlegen mit</th>
+          <th>Notiz</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="foot" id="foot"></div>
+  </section>
+
+  <section id="tab-aenderungen" hidden></section>
+  <section id="tab-versionen" hidden></section>
+  </section>
+</div>
+
+<div class="bulk" id="bulk" hidden></div>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast"></div>
+<datalist id="targets"></datalist>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const ICON = {
+  chev: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 6 6 6-6 6"/></svg>`,
+  pen: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
+  folder: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4l2 2.5h7A2.5 2.5 0 0 1 21 9v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5Z"/></svg>`,
+  file: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/></svg>`,
+};
+const ACTIONS = {
+  neu: [["uebernehmen", "Übernehmen"], ["zusammenlegen", "Zusammenlegen"], ["ablehnen", "Ablehnen"]],
+  alt: [["behalten", "Behalten"], ["zusammenlegen", "Zusammenlegen"], ["entfernen", "Entfernen"]],
+};
+const GONE = new Set(["ablehnen", "entfernen", "zusammenlegen"]);
+const POLL_MS = 60000;
+const fmtTime = (t) => new Intl.DateTimeFormat("de", { hour: "2-digit", minute: "2-digit" }).format(t);
+const fmtDate = (t) => new Intl.DateTimeFormat("de", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(t);
+const fmtWhen = (iso) => { const t = Date.parse(iso); return isNaN(t) ? "–" : new Date(t).toDateString() === new Date().toDateString() ? `heute ${fmtTime(t)}` : fmtDate(t); };
+const kb = (b) => b < 1024 ? `${b} B` : `${new Intl.NumberFormat("de", { maximumFractionDigits: b < 10240 ? 1 : 0 }).format(b / 1024)} KB`;
+// wie im Klassifikator: Groß/klein, Leer- und Satzzeichen machen keinen Unterschied
+const norm = (s) => String(s).toLocaleLowerCase("de").replace(/[^\p{L}\p{N}]+/gu, "");
+
+// --- Server -------------------------------------------------------------------------
+async function api(method, path, body) {
+  let r;
+  try {
+    r = await fetch("/api/" + path, { method, headers: { "X-Pruefung": "1", ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+      body: body !== undefined ? JSON.stringify(body) : undefined });
+  } catch {
+    const e = new Error("Das Tool läuft nicht mehr. Starte es neu (start.bat doppelklicken oder Claude bitten: „Starte Standardgerichte prüfen“), dann diese Seite neu laden."); e.offline = true; throw e;
+  }
+  if (!r.ok) {
+    let d = {}; try { d = await r.json(); } catch {}
+    const e = new Error(d.fehler || `Fehler ${r.status}`); e.status = r.status; e.konflikt = d.konflikt; throw e;
+  }
+  return (r.headers.get("Content-Type") || "").includes("json") ? r.json() : r;
+}
+
+// --- Versionen und Zustand --------------------------------------------------------
+// Eine Version ist ein unveränderlicher Ausgangsstand (gerichte) plus die Arbeit daran (S).
+// "Entscheidungen anwenden" friert die Arbeit ein (log) und erzeugt daraus auf dem Server die nächste Version.
+let INFO = null, P = null, basis = null, versions = [], cur = 0, ATTRS = [], DIETS = [];
+let tab = "liste", view = "neu", status = "alle", q = "", sortKey = "n", asc = false;
+const open = new Set(), openItems = new Set(), sel = new Set(), treeOpen = new Set();
+let dirty = false, edits = 0, busy = false, offline = false, conflict = null, others = [], kopien = [], savedAt = 0, savedBy = "";
+let pollTimer = null;
+
+function makeState(g) { return { decision: g.neu ? "offen" : "behalten", target: "", name: g.id, diet: g.diet || "", attrs: { ...g.attrs }, note: g.note || "", t: {} }; }
+function makeVersion(v, stand) {
+  const S = {};
+  v.gerichte.forEach((g) => {
+    S[g.id] = makeState(g);
+    const s = stand && stand[g.id];
+    if (s) Object.assign(S[g.id], s, { attrs: { ...S[g.id].attrs, ...(s.attrs || {}) }, t: { ...(s.t || {}) } });
+  });
+  for (const id in S) if (S[id].target && !S[S[id].target]) S[id].target = "";
+  const a = v.abschluss;
+  return { nr: v.nr, titel: v.titel, datum: Date.parse(v.datum), quelle: v.quelle, n_items: v.n_items, dateien: v.dateien || [],
+    gerichte: v.gerichte, G: new Map(v.gerichte.map((g) => [g.id, g])), S,
+    log: a ? a.log || [] : null, applied: a ? Date.parse(a.angewendet_am) : null, appliedBy: a ? a.angewendet_von : "" };
+}
+const V = () => versions[cur];
+const editable = () => cur === versions.length - 1 && !!P;
+
+const touch = (id, field) => { V().S[id].t[field] = Date.now(); dirty = true; edits++; };
+const endOf = (v, id) => { const seen = new Set(); while (v.S[id].decision === "zusammenlegen" && v.S[id].target && !seen.has(id)) { seen.add(id); id = v.S[id].target; } return id; };
+const mergedInto = (v, id) => v.gerichte.filter((g) => g.id !== id && v.S[g.id].decision === "zusammenlegen" && v.S[g.id].target && endOf(v, g.id) === id);
+const idByName = (name) => { const n = norm(name); return n ? V().gerichte.find((g) => norm(V().S[g.id].name) === n)?.id : undefined; };
+
+function edited(v, g) {
+  const s = v.S[g.id], f = [];
+  if (s.name !== g.id) f.push(`Name (vorher „${g.id}“)`);
+  if ((s.diet || "") !== (g.diet || "")) f.push(`Ernährungsform (vorher „${g.diet || "leer"}“)`);
+  if (ATTRS.some((a) => !!s.attrs[a] !== !!g.attrs[a])) f.push("Zutaten");
+  return f;
+}
+
+// Nur was vom Ausgangsstand abweicht, geht in pruefung.json
+function standOf(v) {
+  const out = {};
+  for (const g of v.gerichte) {
+    const s = v.S[g.id], d = makeState(g);
+    if (s.decision !== d.decision || s.target || s.name !== g.id || edited(v, g).length || (s.note || "") !== (g.note || "")) out[g.id] = s;
+  }
+  return out;
+}
+
+// Änderungen gegenüber dem Ausgangsstand der Version, jeweils der aktuelle Wert mit Zeit der letzten Änderung
+function changes(v) {
+  const out = [];
+  for (const g of v.gerichte) {
+    const s = v.S[g.id];
+    const add = (field, art, text) => out.push({ t: s.t[field] || 0, art, text, id: g.id });
+    if (s.name !== g.id) add("name", "Name", `„${g.id}“ umbenannt in „${s.name}“`);
+    if (s.decision === "zusammenlegen" && s.target) add("decision", "Zusammengelegt", `„${s.name}“ geht in „${v.S[s.target].name}“ auf`);
+    else if (s.decision === "uebernehmen") add("decision", "Übernommen", `„${s.name}“ wird in die Liste aufgenommen`);
+    else if (s.decision === "ablehnen") add("decision", "Abgelehnt", `Vorschlag „${s.name}“ abgelehnt`);
+    else if (s.decision === "entfernen") add("decision", "Entfernt", `„${s.name}“ wird aus der Liste entfernt`);
+    if ((s.diet || "") !== (g.diet || "")) add("diet", "Ernährungsform", `${s.name}: von „${g.diet || "leer"}“ zu „${s.diet || "leer"}“`);
+    const plus = ATTRS.filter((a) => s.attrs[a] && !g.attrs[a]), minus = ATTRS.filter((a) => !s.attrs[a] && g.attrs[a]);
+    if (plus.length || minus.length) add("attrs", "Zutaten", `${s.name}: ${[...plus.map((a) => "+ " + a), ...minus.map((a) => "− " + a)].join(", ")}`);
+    if ((s.note || "") !== (g.note || "")) add("note", "Notiz", s.note ? `${s.name}: „${s.note}“` : `${s.name}: Notiz gelöscht`);
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+function setDecision(id, decision) {
+  const s = V().S[id], g = V().G.get(id);
+  s.decision = s.decision === decision ? (g.neu ? "offen" : "behalten") : decision;   // nochmal klicken = zurück
+  if (s.decision !== "zusammenlegen") s.target = "";
+  touch(id, "decision");
+}
+function setTarget(id, name) {
+  const v = V();
+  if (!name.trim()) { v.S[id].target = ""; touch(id, "decision"); return true; }
+  const t = idByName(name);
+  if (!t) return toast(`„${name}“ gibt es nicht. Bitte aus der Liste wählen.`), false;
+  if (t === id) return toast("Ein Standardgericht kann nicht mit sich selbst zusammengelegt werden."), false;
+  if (["ablehnen", "entfernen"].includes(v.S[t].decision)) return toast(`„${v.S[t].name}“ ist abgelehnt oder entfernt.`), false;
+  if (endOf(v, t) === id) return toast(`„${v.S[t].name}“ geht bereits in diesem Standardgericht auf.`), false;
+  v.S[id].decision = "zusammenlegen"; v.S[id].target = t; touch(id, "decision");
+  return true;
+}
+
+// Probleme, die das Anwenden verhindern
+function problems(v) {
+  const p = [];
+  for (const g of v.gerichte) {
+    const s = v.S[g.id];
+    if (s.decision !== "zusammenlegen") continue;
+    if (!s.target) p.push(`„${s.name}“: Zusammenlegen ohne Ziel`);
+    else if (["ablehnen", "entfernen"].includes(v.S[endOf(v, g.id)].decision)) p.push(`„${s.name}“: Ziel wird abgelehnt oder entfernt`);
+  }
+  return p;
+}
+
+// Ausgangsstand der nächsten Version
+function nextGerichte(v) {
+  const keep = v.gerichte.filter((g) => !GONE.has(v.S[g.id].decision));
+  const newId = new Map(keep.map((g) => [g.id, v.S[g.id].name]));
+  const next = keep.map((g) => {
+    const s = v.S[g.id], stillOpen = g.neu && s.decision === "offen";
+    return { ...g, id: s.name, neu: stillOpen, diet: s.diet, attrs: { ...s.attrs }, note: s.note, items: [...g.items],
+      herkunft: g.neu && !stillOpen ? `übernommen in Version ${v.nr + 1}` : g.herkunft,
+      aehnlich: (g.aehnlich || []).map((a) => newId.get(a)).filter(Boolean) };
+  });
+  const byId = new Map(next.map((g) => [g.id, g]));
+  for (const g of v.gerichte) {
+    if (v.S[g.id].decision !== "zusammenlegen") continue;
+    byId.get(newId.get(endOf(v, g.id)))?.items.push(...g.items.map((it) => ({ ...it, from: it.from || v.S[g.id].name })));
+  }
+  return next;
+}
+
+// --- Laden, Speichern, Anwenden ------------------------------------------------------
+function takeStatus(s) {
+  others = s.andere_sitzungen || others; kopien = s.konfliktkopien || kopien;
+  if (s.gespeichert_am) { savedAt = Date.parse(s.gespeichert_am); savedBy = s.gespeichert_von || ""; }
+}
+
+async function loadPruefung(id, keepView = false) {
+  const data = await api("GET", "pruefungen/" + encodeURIComponent(id));
+  P = data;
+  versions = data.versionen.map((v) => makeVersion(v, v.abschluss ? v.abschluss.stand : data.stand));
+  cur = versions.length - 1;
+  ATTRS = data.versionen.at(-1).attrs; DIETS = data.versionen.at(-1).diets;
+  basis = { revision: data.revision, stand_id: data.stand_id, aktuelle_version: data.aktuelle_version };
+  takeStatus(data);
+  dirty = false; conflict = null; offline = false;
+  if (!keepView) { tab = "liste"; view = versions.at(-1).gerichte.some((g) => g.neu) ? "neu" : "alle"; status = "alle"; q = ""; $("#q").value = ""; open.clear(); openItems.clear(); }
+  sel.clear(); treeOpen.add("v" + versions.at(-1).nr);
+  document.title = `${data.name} · Standardgerichte prüfen`;
+}
+
+async function save(erzwingen = false) {
+  if (busy || !P) return;
+  if (conflict && !erzwingen) return toast("Erst den Konflikt lösen: andere Fassung laden oder deine trotzdem speichern.");
+  busy = true; header();
+  const n = edits;
+  try {
+    const r = await api("PUT", `pruefungen/${encodeURIComponent(P.id)}/stand`, { basis, stand: standOf(versions.at(-1)), erzwingen });
+    basis = { revision: r.revision, stand_id: r.stand_id, aktuelle_version: r.aktuelle_version };
+    takeStatus(r); conflict = null; offline = false; dirty = edits !== n;
+    toast(erzwingen ? "Deine Fassung ist gespeichert. Die andere liegt unter sicherungen/." : "Gespeichert.");
+  } catch (e) { fail(e); }
+  finally { busy = false; render(); }
+}
+
+async function applyDecisions() {
+  const v = V(), from = v.nr;
+  busy = true; header();
+  try {
+    await api("POST", `pruefungen/${encodeURIComponent(P.id)}/anwenden`, { basis, stand: standOf(v), log: changes(v), gerichte: nextGerichte(v) });
+    await loadPruefung(P.id);
+    toast(`Version ${from + 1} erstellt und geöffnet. Version ${from} bleibt unter „Versionen“ erhalten.`);
+  } catch (e) { fail(e); }
+  finally { busy = false; render(); }
+}
+
+async function reload(text) {
+  busy = true; header();
+  try { await loadPruefung(P.id, true); if (text) toast(text); }
+  catch (e) { fail(e); }
+  finally { busy = false; render(); }
+}
+
+async function exportXlsx() {
+  const v = V();
+  try {
+    const r = await api("POST", `pruefungen/${encodeURIComponent(P.id)}/export`, { nr: v.nr, stand: standOf(v), log: v.log || changes(v) });
+    const cd = r.headers.get("Content-Disposition") || "", m = cd.match(/filename\*=UTF-8''([^;]+)/);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await r.blob()); a.download = m ? decodeURIComponent(m[1]) : "standardgerichte.xlsx";
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast(`${a.download} heruntergeladen.`);
+  } catch (e) { fail(e); }
+}
+
+function fail(e) {
+  if (e.status === 409) { conflict = e.konflikt || {}; render(); return; }
+  if (e.offline) offline = true;
+  toast(e.message);
+  render();
+}
+
+// Regelmäßig nachsehen, ob ein anderes Gerät gespeichert hat; gleichzeitig zeigt es den anderen Geräten, dass hier jemand arbeitet
+async function poll() {
+  if (!P || busy) return;
+  try {
+    const s = await api("GET", `pruefungen/${encodeURIComponent(P.id)}/status`);
+    offline = false; others = s.andere_sitzungen; kopien = s.konfliktkopien;
+    if (s.stand_id !== basis.stand_id && !conflict) {
+      if (!dirty) return reload(`Neuere Fassung von ${s.gespeichert_von} geladen.`);
+      conflict = s;
+    }
+  } catch (e) { offline = !!e.offline; }
+  header();
+}
+function startPoll() { stopPoll(); pollTimer = setInterval(poll, POLL_MS); }
+function stopPoll() { clearInterval(pollTimer); pollTimer = null; }
+function closeSession() {
+  if (P) fetch(`/api/pruefungen/${encodeURIComponent(P.id)}/schliessen`, { method: "POST", keepalive: true, headers: { "X-Pruefung": "1" } }).catch(() => {});
+}
+
+// --- Startseite ---------------------------------------------------------------------
+async function showStart() {
+  closeSession(); stopPoll(); P = null; versions = [];
+  document.title = "Standardgerichte prüfen";
+  show("start");
+  try {
+    INFO = await api("GET", "info");
+    $("#start-sub").innerHTML = `Mensagerichte und neue Standardgerichte prüfen · Gerät ${esc(INFO.geraet)}`;
+    $("#ort").textContent = INFO.daten;
+    if (!INFO.eingerichtet) {
+      $("#start-main").hidden = true;
+      $("#setup").innerHTML = `<div class="setup">
+        <div class="step"><span class="nr">1</span><div class="grow"><b>Wo sollen deine Prüfungen gespeichert werden?</b>
+          <p>Wähle einen Ordner auf deinem Rechner. Soll es auf mehreren Geräten gehen, nimm einen Ordner in OneDrive (oder einem ähnlichen Dienst).
+          Darin wird ein Unterordner „Standardgerichte-Prüfungen“ angelegt.</p>
+          <div class="uploadrow"><button class="btn primary" data-ort="dialog">Ordner wählen …</button>
+            <button class="btn" data-ort="standard">Im Ordner des Tools speichern</button></div>
+          <div class="uploadrow" id="ortfeld" hidden><input id="ortpfad" class="pfadfeld" placeholder="Pfad des Ordners einfügen, z. B. C:\\Users\\Name\\OneDrive">
+            <button class="btn" data-ort="pfad">Übernehmen</button></div></div></div>
+        <div class="step dim"><span class="nr">2</span><div><b>Daten importieren</b><p>Danach importierst du die ZIP-Datei oder den Ordner, den du bekommen hast.</p></div></div>
+      </div>`;
+      return;
+    }
+    $("#setup").innerHTML = ""; $("#start-main").hidden = false;
+    const [liste, laeufe] = await Promise.all([api("GET", "pruefungen"), api("GET", "laeufe")]);
+    $("#start-pruefungen").innerHTML = liste.map((p) => p.fehler
+      ? `<tr><td class="nm">${esc(p.name)}</td><td colspan="3" class="muted">${esc(p.fehler)}</td><td></td></tr>`
+      : `<tr class="click" data-open="${esc(p.id)}"><td class="nm">${esc(p.name)}${p.konfliktkopien ? ` <span class="warn">Konfliktkopie</span>` : ""}</td>
+        <td class="mono">${esc(p.quelle)}</td><td>Version ${p.aktuelle_version}</td>
+        <td class="muted">${fmtWhen(p.gespeichert_am)} · ${esc(p.gespeichert_von)}</td><td class="c-act"><button class="btn small" data-open="${esc(p.id)}">Öffnen</button></td></tr>`).join("")
+      || `<tr class="empty-row"><td colspan="5">Noch keine Prüfung. Importiere unten die Daten, die du bekommen hast.</td></tr>`;
+    const imported = new Map(liste.map((p) => [p.quelle, p]));
+    $("#start-laeufe-ort").innerHTML = INFO.laeufe ? `Laufordner, die im Ordner <code class="p">${esc(INFO.laeufe)}</code> liegen. Zum Ausprobieren gibt es den Beispiel-Lauf.` : "";
+    $("#start-laeufe").innerHTML = laeufe.map((l) => {
+      const p = imported.get(l.name);
+      return `<tr><td class="mono">${esc(l.name)}</td><td class="muted">${fmtWhen(l.erstellt)}</td><td class="c-num">${l.n_items ?? "–"}</td><td class="c-num">${l.n_neu ?? "–"}</td>
+        <td class="c-act">${p ? `<span class="muted">importiert als ${esc(p.name)}</span> ` : ""}<button class="btn small" data-import="${esc(l.name)}">${p ? "Nochmal importieren" : "Importieren"}</button></td></tr>`;
+    }).join("") || `<tr class="empty-row"><td colspan="5">Hier liegt kein Lauf.</td></tr>`;
+  } catch (e) { toast(e.message); }
+}
+
+async function chooseLocation(aktion) {
+  if (busy) return;
+  const body = { aktion };
+  if (aktion === "pfad") { body.pfad = $("#ortpfad").value.trim(); if (!body.pfad) return toast("Bitte zuerst einen Pfad einfügen."); }
+  if (aktion === "dialog") toast("Das Fenster zur Ordnerwahl öffnet sich, eventuell hinter dem Browser.");
+  busy = true;
+  try {
+    const r = await api("POST", "speicherort", body);
+    if (r.kein_dialog) { busy = false; if ($("#ortfeld")) { $("#ortfeld").hidden = false; $("#ortpfad").focus(); return toast("Das Fenster zur Ordnerwahl ließ sich nicht öffnen. Bitte den Pfad einfügen."); }
+      const pfad = prompt("Das Fenster zur Ordnerwahl ließ sich nicht öffnen. Pfad des Ordners einfügen:"); if (pfad) { body.aktion = "pfad"; body.pfad = pfad; busy = true; return finishLocation(await api("POST", "speicherort", body)); } return; }
+    if (r.abgebrochen) return;
+    finishLocation(r);
+  } catch (e) { toast(e.message); }
+  finally { busy = false; }
+}
+function finishLocation(r) {
+  toast(r.vorher !== r.daten && INFO.eingerichtet ? `Gespeichert wird jetzt in ${r.daten}. Prüfungen im alten Ordner bleiben dort.` : `Gespeichert wird in ${r.daten}.`);
+  showStart();
+}
+
+async function importRun(body) {
+  busy = true; toast("Importiere …");
+  try { const r = await api("POST", "pruefungen", body); location.hash = "#/p/" + encodeURIComponent(r.id); }
+  catch (e) { toast(e.message); }
+  finally { busy = false; }
+}
+
+function afterImport(ids) {
+  if (ids.length === 1) { location.hash = "#/p/" + encodeURIComponent(ids[0]); return; }
+  toast(`${ids.length} Prüfungen importiert.`); showStart();
+}
+
+async function uploadZips(files) {
+  busy = true; toast("Importiere …");
+  const ids = [];
+  try {
+    for (const f of files) {
+      let r;
+      try {
+        r = await fetch("/api/zip?datei=" + encodeURIComponent(f.name), { method: "POST", headers: { "X-Pruefung": "1", "Content-Type": "application/zip" }, body: f });
+      } catch { throw new Error("Das Tool läuft nicht mehr. Bitte neu starten."); }
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(`${f.name}: ${d.fehler || "Fehler " + r.status}`);
+      ids.push(...d.ids);
+    }
+    afterImport(ids);
+  } catch (e) { toast(e.message); if (ids.length) showStart(); }
+  finally { busy = false; }
+}
+
+async function uploadFolder(files) {
+  const wanted = new Set(INFO.dateien), byDir = new Map();
+  for (const f of files) {
+    const parts = (f.webkitRelativePath || f.name).split("/");
+    if (!wanted.has(parts.at(-1))) continue;
+    const dir = parts.slice(0, -1).join("/");
+    if (!byDir.has(dir)) byDir.set(dir, []);
+    byDir.get(dir).push(f);
+  }
+  const runs = [...byDir].filter(([, fs]) => fs.some((f) => f.name === "labels.csv"));
+  if (!runs.length) return toast("In diesem Ordner liegt kein Lauf (keine labels.csv). Bitte den Ordner wählen, den du bekommen hast.");
+  busy = true; toast("Importiere …");
+  const ids = [];
+  try {
+    for (const [dir, fs] of runs) {
+      const dateien = {};
+      for (const f of fs) dateien[f.name] = await f.text();
+      ids.push((await api("POST", "pruefungen", { dateien, quelle: dir.split("/").at(-1) })).id);
+    }
+    afterImport(ids);
+  } catch (e) { toast(e.message); if (ids.length) showStart(); }
+  finally { busy = false; }
+}
+
+// --- Darstellung -----------------------------------------------------------------
+function show(which) { for (const k of ["loading", "start", "fehler", "app", "ende"]) $("#" + k).hidden = k !== which; }
+
+function header() {
+  if (!P || !versions.length) return;
+  const v = V(), pending = editable() ? changes(v).length : 0;
+  $("#sub").innerHTML = `<b>Version ${v.nr}</b>${editable() ? "" : " (nur lesen)"} · ${esc(P.name)} · ${esc(versions[0].quelle)} · ${v.n_items} Mensagerichte`;
+  const st = $("#state");
+  st.className = "state" + (offline ? " offline" : busy ? " busy" : conflict ? " conflict" : dirty ? " dirty" : "");
+  st.textContent = offline ? "Server nicht erreichbar" : busy ? "Speichert …" : conflict ? "Konflikt mit gespeicherter Fassung" : dirty ? "Nicht gespeicherte Änderungen"
+    : `${INFO?.onedrive ? "In OneDrive gespeichert" : "Gespeichert"} ${savedAt ? fmtWhen(new Date(savedAt).toISOString()) : ""}`;
+  st.title = savedBy ? `Zuletzt gespeichert von ${savedBy}` : "";
+  $("#save").disabled = busy || (!dirty && !conflict);
+  $("#apply").disabled = busy || !editable() || !pending || !!conflict;
+  $("#apply").title = !editable() ? "Ältere Versionen lassen sich nicht ändern" : conflict ? "Erst den Konflikt lösen" : pending ? `${pending} Änderungen als Version ${v.nr + 1} anwenden` : "Noch keine Änderungen";
+  $("#export").disabled = busy;
+
+  let b = "";
+  if (conflict) {
+    const wer = esc(conflict.gespeichert_von || "ein anderes Gerät"), wann = conflict.gespeichert_am ? fmtWhen(conflict.gespeichert_am) : "";
+    const neuere = conflict.aktuelle_version && conflict.aktuelle_version > basis.aktuelle_version;
+    b += `<div class="banner conflict"><span class="grow"><b>Auf einem anderen Gerät gespeichert.</b> ${wer} hat diese Prüfung ${wann} gespeichert${neuere ? ` und dabei Version ${conflict.aktuelle_version} erstellt` : ""}, nachdem du sie geladen hast.
+      ${neuere ? "Deine Änderungen lassen sich deshalb nicht mehr speichern. Exportiere sie bei Bedarf als Excel, bevor du die andere Fassung lädst." : "Speichern würde diese Fassung ersetzen; sie bliebe unter sicherungen/ erhalten."}</span>
+      <button class="btn small" data-conflict="laden">Andere Fassung laden</button>${neuere ? "" : `<button class="btn small" data-conflict="meine">Meine Fassung trotzdem speichern</button>`}</div>`;
+  }
+  for (const k of kopien) b += `<div class="banner amber"><span class="grow"><b>OneDrive hat eine Konfliktkopie angelegt:</b> <code class="p">${esc(k.datei)}</code> (geändert ${fmtWhen(k.geaendert)}).
+      Das passiert, wenn auf zwei Geräten fast gleichzeitig gespeichert wurde. Prüfe, welche Fassung gilt.</span>
+      <button class="btn small" data-kopie="uebernehmen" data-datei="${esc(k.datei)}">Diese Fassung laden</button><button class="btn small" data-kopie="verwerfen" data-datei="${esc(k.datei)}">Kopie verwerfen</button></div>`;
+  if (others.length) b += `<div class="banner info"><span class="grow">Diese Prüfung ist gerade auch auf <b>${others.map((o) => esc(o.geraet)).join(", ")}</b> geöffnet (zuletzt aktiv ${others.map((o) => fmtWhen(o.zeit)).join(", ")}). Bitte nicht gleichzeitig bearbeiten.</span></div>`;
+  for (const w of P.warnungen || []) b += `<div class="banner amber"><span class="grow">${esc(w)}</span></div>`;
+  if (!editable()) b += `<div class="banner ro"><span class="grow">Du siehst <b>Version ${v.nr}</b> vom ${fmtDate(v.datum)}. Sie ist abgeschlossen und lässt sich nicht mehr ändern.</span>
+    <button class="btn small" data-goto="${versions.length - 1}">Zur aktuellen Version ${versions.length}</button></div>`;
+  $("#banners").innerHTML = b;
+
+  const live = changes(versions.at(-1)).length;
+  const nLog = versions.reduce((k, x) => k + (x.log ? x.log.length : 0), 0) + live;
+  $("#tabs").innerHTML = [["liste", "Standardgerichte", ""], ["aenderungen", "Änderungen", `<span class="n ${live ? "hot" : ""}">${nLog}</span>`],
+    ["versionen", "Versionen", `<span class="n">${versions.length}</span>`]]
+    .map(([k, t, n]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${t}${n}</button>`).join("");
+  for (const k of ["liste", "aenderungen", "versionen"]) $("#tab-" + k).hidden = tab !== k;
+}
+
+function listHeader() {
+  const v = V(), neu = v.gerichte.filter((g) => g.neu);
+  const c = { uebernehmen: 0, zusammenlegen: 0, ablehnen: 0, offen: 0 };
+  neu.forEach((g) => c[v.S[g.id].decision]++);
+  const pct = (n) => `${neu.length ? (n / neu.length) * 100 : 0}%`;
+  const changedOld = v.gerichte.filter((g) => !g.neu && (v.S[g.id].decision !== "behalten" || edited(v, g).length)).length;
+  $("#progress").innerHTML = neu.length ? `
+    <div class="big"><b>${neu.length - c.offen} / ${neu.length}</b> Vorschläge entschieden</div>
+    <div class="bar"><span style="width:${pct(c.uebernehmen)};background:var(--green)"></span><span style="width:${pct(c.zusammenlegen)};background:var(--blue)"></span><span style="width:${pct(c.ablehnen)};background:var(--red)"></span></div>
+    <div class="legend"><span><i style="background:var(--green)"></i>${c.uebernehmen} übernommen</span><span><i style="background:var(--blue)"></i>${c.zusammenlegen} zusammengelegt</span>
+      <span><i style="background:var(--red)"></i>${c.ablehnen} abgelehnt</span><span><i style="background:var(--line2)"></i>${c.offen} offen</span></div>`
+    : `<div class="big"><b>0</b> offene Vorschläge in dieser Version</div>`;
+  $("#foot").textContent = `Bestehende Liste: ${v.gerichte.length - neu.length} Standardgerichte, ${changedOld} davon in dieser Version geändert.`;
+  $("#views").innerHTML = [["neu", "Neue Vorschläge", neu.length], ["alt", "Bestehende Liste", v.gerichte.length - neu.length], ["alle", "Alle", v.gerichte.length]]
+    .map(([k, t, n]) => `<button data-view="${k}" class="${view === k ? "on" : ""}">${t}<span class="n">${n}</span></button>`).join("");
+  $("#status").innerHTML = [["alle", "Alle"], ["offen", "Offen"], ["entschieden", "Entschieden"], ["geaendert", "Geändert"]]
+    .map(([k, t]) => `<button data-status="${k}" class="${status === k ? "on" : ""}">${t}</button>`).join("");
+  $("#targets").innerHTML = v.gerichte.filter((g) => !GONE.has(v.S[g.id].decision)).map((g) => `<option value="${esc(v.S[g.id].name)}">`).join("");
+  document.querySelectorAll("th.sort").forEach((th) => { th.classList.toggle("on", th.dataset.k === sortKey); th.classList.toggle("asc", asc); });
+}
+
+function visible() {
+  const v = V(), ql = q.toLowerCase();
+  const def = (g) => (g.neu ? "offen" : "behalten");
+  const rows = v.gerichte.filter((g) => view === "alle" || (view === "neu") === g.neu)
+    .filter((g) => status === "alle"
+      || (status === "offen" && v.S[g.id].decision === "offen")
+      || (status === "entschieden" && v.S[g.id].decision !== def(g))
+      || (status === "geaendert" && (edited(v, g).length || v.S[g.id].note !== (g.note || ""))))
+    .filter((g) => !ql || v.S[g.id].name.toLowerCase().includes(ql) || v.S[g.id].note.toLowerCase().includes(ql)
+      || g.items.some((i) => (i.bez + " " + i.text.join(" ")).toLowerCase().includes(ql)));
+  const n = (g) => g.items.length;
+  return rows.sort((a, b) => (sortKey === "n" ? n(a) - n(b) || v.S[b.id].name.localeCompare(v.S[a.id].name, "de")
+    : v.S[a.id].name.localeCompare(v.S[b.id].name, "de")) * (asc ? 1 : -1));
+}
+
+function row(g) {
+  const v = V(), s = v.S[g.id], merged = mergedInto(v, g.id), ro = editable() ? "" : "disabled";
+  const extra = merged.reduce((k, m) => k + m.items.length, 0);
+  const ch = edited(v, g);
+  const dietCell = s.diet ? `<span class="diet">${esc(s.diet)}</span>` : `<span class="warn" title="Ernährungsform und Zutaten fehlen noch">fehlt</span>`;
+  const dec = ACTIONS[g.neu ? "neu" : "alt"].map(([k, t]) => `<button data-dec="${k}" class="${k} ${s.decision === k ? "on" : ""}" ${ro}>${t}</button>`).join("");
+  let target = "";
+  if (s.decision === "zusammenlegen") target = `<input class="target" list="targets" placeholder="Standardgericht wählen …" value="${esc(s.target ? v.S[s.target].name : "")}" ${ro}>`;
+  else if (merged.length) target = `<span class="merged">+ ${merged.map((m) => `<b>${esc(v.S[m.id].name)}</b>`).join(", ")}</span>`;
+  const herkunft = g.neu ? `<span class="pill neu" title="${esc(g.herkunft)}">Neu</span>` : g.herkunft.startsWith("übernommen") ? `<span class="pill added" title="${esc(g.herkunft)}">Aufgenommen</span>` : `<span class="pill">Liste</span>`;
+  return `<tr class="row d-${s.decision} ${open.has(g.id) ? "open" : ""}" data-id="${esc(g.id)}">
+    <td class="c-sel"><input type="checkbox" class="pick" ${sel.has(g.id) ? "checked" : ""} ${ro}></td>
+    <td class="c-exp"><button class="exp" title="Zugeordnete Mensagerichte und Eigenschaften">${ICON.chev}</button></td>
+    <td class="name"><div class="namebox"><input class="rename" value="${esc(s.name)}" title="Klicken zum Umbenennen" ${ro}>
+      ${ch.length ? `<span class="chg" title="Geändert: ${esc(ch.join(", "))}">${ICON.pen}</span>` : ""}</div>
+      ${s.name !== g.id ? `<div class="orig">vorher: ${esc(g.id)}</div>` : ""}</td>
+    <td>${herkunft}</td>
+    <td class="c-num">${g.items.length ? g.items.length : `<span class="zero">0</span>`}${extra ? `<span class="plus" title="aus zusammengelegten Standardgerichten">+${extra}</span>` : ""}</td>
+    <td>${dietCell}</td>
+    <td class="c-dec"><div class="dec">${dec}</div></td>
+    <td class="c-target">${target}</td>
+    <td class="c-note"><input class="note ${s.note ? "has" : ""}" placeholder="Notiz …" value="${esc(s.note)}" title="${esc(s.note)}" ${ro}></td>
+  </tr>${open.has(g.id) ? detail(g, merged) : ""}`;
+}
+
+function itemHtml(g, it, from) {
+  const key = g.id + "|" + it.id;
+  return `<div class="item ${openItems.has(key) ? "open" : ""}" data-key="${esc(key)}">
+    <button class="item-h"><span class="id">${esc(it.id)}</span><span class="bez">${esc(it.bez || it.text[0] || "ohne Bezeichnung")}</span>
+      ${g.anlass === it.id ? `<span class="tag">hat den Vorschlag ausgelöst</span>` : ""}${from ? `<span class="tag from">aus ${esc(from)}</span>` : ""}${ICON.chev}</button>
+    <div class="item-b">${it.text.length ? `<ul>${it.text.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="empty">Kein Ausgabetext.</p>`}
+      ${it.grund ? `<div class="grund">GPT: ${esc(it.grund)}</div>` : ""}</div></div>`;
+}
+
+function detail(g, merged) {
+  const v = V(), s = v.S[g.id], ro = editable() ? "" : "disabled";
+  const items = g.items.map((it) => itemHtml(g, it, it.from)).join("")
+    + merged.map((m) => m.items.map((it) => itemHtml(g, it, v.S[m.id].name)).join("")).join("");
+  const total = g.items.length + merged.reduce((k, m) => k + m.items.length, 0);
+  const sims = (g.aehnlich || []).filter((n) => v.S[n] && !GONE.has(v.S[n].decision)).map((n) => `<button class="chip sim" data-sim="${esc(n)}" title="Damit zusammenlegen" ${ro}>${esc(v.S[n].name)}<span class="n">${v.G.get(n).items.length}</span></button>`).join("");
+  const attrs = ATTRS.map((a) => `<button class="chip ${s.attrs[a] ? "on" : ""} ${!!s.attrs[a] !== !!g.attrs[a] ? "diff" : ""}" data-attr="${esc(a)}"
+    title="${!!s.attrs[a] !== !!g.attrs[a] ? "in dieser Version geändert" : ""}" ${ro}>${esc(a)}</button>`).join("");
+  return `<tr class="detail" data-id="${esc(g.id)}"><td colspan="9"><div class="panel">
+    <div><h3>Zugeordnete Mensagerichte<span class="n">${total}</span></h3>
+      ${items || `<p class="empty">In diesem Lauf wurde kein Mensagericht zugeordnet.</p>`}</div>
+    <aside>
+      ${g.neu && g.grund ? `<h3>Begründung von GPT</h3><p class="quote">${esc(g.grund)}</p>` : ""}
+      ${g.neu && sims ? `<h3>Ähnliche Standardgerichte</h3><div class="chips">${sims}</div><div class="hint">Zuerst die, die GPT in seiner Begründung nennt. Klick legt diesen Vorschlag damit zusammen.</div>` : ""}
+      <h3>Eigenschaften</h3>
+      <div class="dietrow"><select class="dietsel" ${ro}><option value="">Ernährungsform wählen …</option>${DIETS.map((d) => `<option ${s.diet === d ? "selected" : ""}>${esc(d)}</option>`).join("")}</select>
+        ${(s.diet || "") !== (g.diet || "") ? `<span class="was">vorher: ${esc(g.diet || "leer")}</span>` : ""}</div>
+      <div class="chips">${attrs}</div>
+      ${!g.diet && !s.diet ? `<div class="hint">Für neue Standardgerichte hat GPT noch keine Eigenschaften vergeben.</div>` : ""}
+    </aside></div></td></tr>`;
+}
+
+function bulk() {
+  const b = $("#bulk");
+  b.hidden = !P || !sel.size || tab !== "liste" || !editable();
+  if (b.hidden) return;
+  const v = V(), anyNew = [...sel].some((id) => v.G.get(id).neu), anyOld = [...sel].some((id) => !v.G.get(id).neu);
+  b.innerHTML = `<span class="count">${sel.size} ausgewählt</span>
+    ${anyNew && !anyOld ? `<button data-bulk="uebernehmen">Übernehmen</button><button data-bulk="ablehnen">Ablehnen</button>` : ""}
+    <input list="targets" id="bulktarget" placeholder="Zusammenlegen mit …"><button data-bulk="zusammenlegen">Zusammenlegen</button>
+    <button class="x" data-bulk="clear">Auswahl aufheben</button>`;
+}
+
+function logList(entries, live) {
+  if (!entries.length) return `<ul class="log"><li><span class="empty">${live ? "Noch keine Änderungen in dieser Version." : "Keine Änderungen."}</span></li></ul>`;
+  return `<ul class="log">${entries.map((e) => `<li><span class="time" title="${e.t ? fmtDate(e.t) : ""}">${e.t ? fmtTime(e.t) : "–"}</span><span class="art ${esc(e.art)}">${esc(e.art)}</span><span class="text">${esc(e.text)}</span></li>`).join("")}</ul>`;
+}
+
+function changesTab() {
+  let h = `<p class="foot" style="margin-top:18px">Alle Änderungen, nach Versionen gruppiert. Angewendete Versionen sind abgeschlossen; bei der aktuellen Version steht immer der letzte Stand jeder Änderung.</p>`;
+  for (const v of [...versions].reverse()) {
+    const live = !v.log, entries = live ? changes(v) : v.log;
+    const head = v.nr === 1 ? `Import aus ${esc(v.quelle)}` : esc(v.titel);
+    h += `<div class="vgroup"><div class="vhead"><b>Version ${v.nr}</b><span class="muted">${head}</span>
+      <span class="right">${live ? `in Arbeit · ${entries.length} Änderungen, noch nicht angewendet`
+        : `angewendet ${v.applied ? "am " + fmtDate(v.applied) : ""}${v.appliedBy ? " auf " + esc(v.appliedBy) : ""} · ${entries.length} Änderungen → Version ${v.nr + 1}`}</span></div>
+      ${logList(entries, live)}</div>`;
+  }
+  $("#tab-aenderungen").innerHTML = h;
+}
+
+function node(cls, key, icon, name, meta, right, depth, hasKids) {
+  return `<div class="node ${cls} ${treeOpen.has(key) ? "expanded" : ""}" style="padding-left:${16 + depth * 22}px" data-node="${esc(key)}">
+    <button class="tw ${hasKids ? "" : "none"}" data-tree="${esc(key)}">${ICON.chev}</button><span class="ico">${icon}</span>
+    <span class="nm">${esc(name)}</span><span class="meta">${meta}</span>${right}</div>`;
+}
+
+function fileMeta(v, pfad) {
+  const n = v.gerichte.length, nNeu = v.gerichte.filter((g) => g.neu).length;
+  return { "version.json": "Ausgangsstand der Version", "standardgerichte.csv": `${n} Standardgerichte, davon ${nNeu} Vorschläge`,
+    "zuordnungen.csv": `${v.n_items} Mensagerichte`, "abschluss.json": "Entscheidungen beim Anwenden",
+    "aenderungen.csv": v.log ? `${v.log.length} Änderungen, angewendet am ${fmtDate(v.applied)}` : "" }[pfad] || "";
+}
+
+function versionsTab() {
+  let h = `<div class="where"><span>Speicherort</span><code>${esc(P.ordner)}</code><span class="grow"></span>
+    <button class="btn small" id="explorer">Im Ordner anzeigen</button></div>
+    <div class="foot">Jede Version ist ein eigener Unterordner. ${INFO?.onedrive ? "OneDrive synchronisiert ihn; ä" : "Ä"}ltere Versionen werden nie verändert.</div><div class="tree">`;
+  h += node("file", "pj", ICON.file, "pruefung.json", `Arbeitsstand · zuletzt gespeichert ${savedAt ? fmtDate(savedAt) : "–"}${savedBy ? " von " + esc(savedBy) : ""}`, "", 0, false);
+  for (const k of kopien) h += node("file warn", "k" + k.datei, ICON.file, k.datei, "Konfliktkopie von OneDrive", `<span class="size">${kb(k.bytes)}</span>`, 0, false);
+  if (P.sicherungen) h += node("folder", "sich", ICON.folder, "sicherungen", `${P.sicherungen} frühere Fassungen von pruefung.json`, "", 0, false);
+  for (const v of [...versions].reverse()) {
+    const k = "v" + v.nr, isCur = versions.indexOf(v) === cur, latest = v === versions.at(-1);
+    const btn = isCur ? `<span class="size">geöffnet</span>` : `<button class="btn small open-btn" data-goto="${versions.indexOf(v)}">Öffnen</button>`;
+    h += node(`folder ${isCur ? "current" : ""}`, k, ICON.folder, `version-${v.nr}`,
+      `${fmtDate(v.datum)} · ${v.nr === 1 ? "Import" : esc(v.titel)}${latest ? " · aktuell" : " · abgeschlossen"}`, btn, 0, true);
+    if (!treeOpen.has(k)) continue;
+    const folders = new Map(), files = [];
+    for (const f of v.dateien) {
+      const i = f.pfad.indexOf("/");
+      if (i < 0) files.push(f);
+      else { const d = f.pfad.slice(0, i); if (!folders.has(d)) folders.set(d, []); folders.get(d).push({ ...f, pfad: f.pfad.slice(i + 1) }); }
+    }
+    for (const [d, fs] of folders) {
+      const dk = `${k}/${d}`;
+      h += node("folder", dk, ICON.folder, d, d === "import" ? esc(v.quelle) : "", "", 1, true);
+      if (treeOpen.has(dk)) for (const f of fs) h += node("file", dk + "/" + f.pfad, ICON.file, f.pfad, "", `<span class="size">${kb(f.bytes)}</span>`, 2, false);
+    }
+    for (const f of files) h += node("file", k + "/" + f.pfad, ICON.file, f.pfad, esc(fileMeta(v, f.pfad)), `<span class="size">${kb(f.bytes)}</span>`, 1, false);
+  }
+  $("#tab-versionen").innerHTML = h + `</div>`;
+}
+
+function render() {
+  if (!P || !versions.length) return;
+  header();
+  if (tab === "liste") {
+    listHeader();
+    const rows = visible();
+    $("#rows").innerHTML = rows.map(row).join("") || `<tr><td colspan="9" class="empty" style="padding:28px;text-align:center">Keine Standardgerichte für diese Auswahl.</td></tr>`;
+    $("#all").checked = rows.length > 0 && rows.every((g) => sel.has(g.id));
+    $("#all").disabled = !editable();
+  }
+  if (tab === "aenderungen") changesTab();
+  if (tab === "versionen") versionsTab();
+  bulk();
+}
+
+function openApplyDialog() {
+  const v = V(), log = changes(v), p = problems(v), count = (art) => log.filter((e) => e.art === art).length;
+  const stillOpen = v.gerichte.filter((g) => g.neu && v.S[g.id].decision === "offen").length;
+  const lines = [["Übernommen", "Vorschläge übernommen", "kommen in die Liste"], ["Zusammengelegt", "Zusammengelegt", "Mensagerichte wandern zum Ziel"],
+    ["Abgelehnt", "Vorschläge abgelehnt", "werden gestrichen"], ["Entfernt", "Aus der Liste entfernt", ""], ["Name", "Umbenannt", ""],
+    ["Ernährungsform", "Ernährungsform geändert", ""], ["Zutaten", "Zutaten geändert", ""], ["Notiz", "Notizen", "werden mitgenommen"]]
+    .filter(([a]) => count(a)).map(([a, t, d]) => `<li><span>${t}${d ? ` <span class="d">· ${d}</span>` : ""}</span><b>${count(a)}</b></li>`).join("");
+  $("#dlg").innerHTML = `<form method="dialog" class="dlg">
+    <h2>Version ${v.nr + 1} erstellen?</h2>
+    <p>Die Entscheidungen werden angewendet, und Version ${v.nr + 1} öffnet sich mit dem Ergebnis. Version ${v.nr} bleibt unverändert erhalten.</p>
+    ${p.length ? `<div class="problem"><b>Erst noch klären:</b><br>${p.map(esc).join("<br>")}</div>` : ""}
+    <ul>${lines}</ul>
+    ${stillOpen ? `<p>${stillOpen} offene Vorschläge bleiben als Vorschlag in Version ${v.nr + 1}.</p>` : ""}
+    <div class="btns"><button class="btn" value="cancel">Abbrechen</button><button class="btn primary" value="ok" ${p.length ? "disabled" : ""}>Version ${v.nr + 1} erstellen</button></div></form>`;
+  $("#dlg").showModal();
+}
+
+let toastTimer;
+function toast(text) { const t = $("#toast"); t.textContent = text; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4200); }
+
+// --- Navigation -------------------------------------------------------------------
+let lastHash = location.hash;
+async function route() {
+  const m = location.hash.match(/^#\/p\/(.+)$/);
+  if (!m) return showStart();
+  const id = decodeURIComponent(m[1]);
+  if (P && P.id === id) return;
+  closeSession(); stopPoll(); P = null;
+  show("loading");
+  try {
+    INFO = INFO || await api("GET", "info");
+    await loadPruefung(id);
+    show("app"); render(); startPoll();
+  } catch (e) {
+    $("#fehler-text").textContent = e.message; $("#retry").dataset.id = id; show("fehler");
+  }
+}
+window.addEventListener("hashchange", () => {
+  if (dirty && P && !confirm("Es gibt nicht gespeicherte Änderungen. Trotzdem verlassen? Die Änderungen gehen verloren.")) { history.replaceState(null, "", lastHash); return; }
+  if (P && !location.hash.startsWith("#/p/" + encodeURIComponent(P.id))) dirty = false;
+  lastHash = location.hash; route();
+});
+
+// --- Ereignisse -----------------------------------------------------------------
+document.addEventListener("click", async (e) => {
+  const el = e.target.closest("button, th.sort, tr.click");
+  if (!el || el.closest("dialog")) return;
+  if (el.dataset.home) { location.hash = ""; return; }
+  if (el.dataset.open) { location.hash = "#/p/" + encodeURIComponent(el.dataset.open); return; }
+  if (el.dataset.import) { if (!busy) importRun({ lauf: el.dataset.import }); return; }
+  if (el.id === "upload") { $("#uploadinput").value = ""; $("#uploadinput").click(); return; }
+  if (el.id === "zipbtn") { $("#zipinput").value = ""; $("#zipinput").click(); return; }
+  if (el.dataset.ort === "oeffnen") { api("POST", "speicherort", { aktion: "oeffnen" }).catch((err) => toast(err.message)); return; }
+  if (el.dataset.ort) { chooseLocation(el.dataset.ort); return; }
+  if (el.id === "retry") { P = null; route(); return; }
+  if (el.id === "quit") {
+    if (!confirm("Das Tool beenden? Deine Prüfungen bleiben gespeichert.")) return;
+    try { await api("POST", "beenden", {}); } catch {}
+    show("ende"); return;
+  }
+  if (!P) return;
+  const id = el.closest("[data-id]")?.dataset.id;
+  const may = () => editable() || (toast("Ältere Versionen lassen sich nicht ändern."), false);
+  if (el.dataset.tab) { tab = el.dataset.tab; }
+  else if (el.dataset.view) { view = el.dataset.view; sel.clear(); }
+  else if (el.dataset.status) status = el.dataset.status;
+  else if (el.dataset.goto) { cur = +el.dataset.goto; tab = "liste"; open.clear(); sel.clear(); view = V().gerichte.some((g) => g.neu) ? view : "alle"; }
+  else if (el.dataset.tree) { const k = el.dataset.tree; treeOpen.has(k) ? treeOpen.delete(k) : treeOpen.add(k); }
+  else if (el.dataset.conflict === "laden") { if (!dirty || confirm("Deine nicht gespeicherten Änderungen gehen verloren. Andere Fassung laden?")) return reload("Andere Fassung geladen."); return; }
+  else if (el.dataset.conflict === "meine") return save(true);
+  else if (el.dataset.kopie) {
+    const a = el.dataset.kopie;
+    if (a === "uebernehmen" && dirty && !confirm("Deine nicht gespeicherten Änderungen gehen verloren. Die Fassung aus der Konfliktkopie laden?")) return;
+    try {
+      await api("POST", `pruefungen/${encodeURIComponent(P.id)}/konfliktkopie`, { datei: el.dataset.datei, aktion: a });
+      if (a === "uebernehmen") return reload("Fassung aus der Konfliktkopie geladen. Die bisherige liegt unter sicherungen/.");
+      kopien = kopien.filter((k) => k.datei !== el.dataset.datei); toast("Konfliktkopie nach sicherungen/ verschoben.");
+    } catch (err) { return fail(err); }
+  }
+  else if (el.id === "explorer") { api("POST", `pruefungen/${encodeURIComponent(P.id)}/ordner`, {}).catch(fail); return; }
+  else if (el.id === "save") return save();
+  else if (el.id === "export") return exportXlsx();
+  else if (el.id === "apply") return openApplyDialog();
+  else if (el.matches("th.sort")) { if (sortKey === el.dataset.k) asc = !asc; else { sortKey = el.dataset.k; asc = sortKey === "name"; } }
+  else if (el.classList.contains("exp")) open.has(id) ? open.delete(id) : open.add(id);
+  else if (el.classList.contains("item-h")) { const k = el.closest(".item").dataset.key; openItems.has(k) ? openItems.delete(k) : openItems.add(k); }
+  else if (!may()) return;
+  else if (el.dataset.dec) { setDecision(id, el.dataset.dec); if (V().S[id].decision === "zusammenlegen") setTimeout(() => $(`tr.row[data-id="${CSS.escape(id)}"] .target`)?.focus()); }
+  else if (el.dataset.sim) { if (setTarget(id, V().S[el.dataset.sim].name)) toast(`„${V().S[id].name}“ wird mit „${V().S[el.dataset.sim].name}“ zusammengelegt.`); }
+  else if (el.dataset.attr) { V().S[id].attrs[el.dataset.attr] = !V().S[id].attrs[el.dataset.attr]; touch(id, "attrs"); }
+  else if (el.dataset.bulk) {
+    const a = el.dataset.bulk, v = V();
+    if (a === "clear") sel.clear();
+    else if (a === "zusammenlegen") {
+      const name = $("#bulktarget").value;
+      if (!name.trim()) return toast("Bitte zuerst das Standardgericht wählen, in dem die Auswahl aufgehen soll.");
+      const t = idByName(name), ids = [...sel].filter((x) => x !== t);
+      if (ids.every((x) => setTarget(x, name))) { toast(`${ids.length} Standardgerichte gehen in „${name}“ auf.`); sel.clear(); }
+    } else { sel.forEach((x) => { v.S[x].decision = a; v.S[x].target = ""; touch(x, "decision"); }); sel.clear(); }
+  } else return;
+  render();
+});
+
+$("#dlg").addEventListener("close", () => { if ($("#dlg").returnValue === "ok") applyDecisions(); });
+$("#uploadinput").addEventListener("change", (e) => { if (e.target.files.length && !busy) uploadFolder([...e.target.files]); });
+$("#zipinput").addEventListener("change", (e) => { if (e.target.files.length && !busy) uploadZips([...e.target.files]); });
+
+document.addEventListener("change", (e) => {
+  const el = e.target;
+  if (!P || el.id === "uploadinput" || el.id === "zipinput" || el.id === "q") return;
+  const id = el.closest("[data-id]")?.dataset.id, v = V();
+  if (!editable()) return;
+  if (el.id === "all") { visible().forEach((g) => el.checked ? sel.add(g.id) : sel.delete(g.id)); }
+  else if (el.classList.contains("pick")) el.checked ? sel.add(id) : sel.delete(id);
+  else if (el.classList.contains("rename")) {
+    const name = el.value.trim().replace(/\s+/g, " "), other = idByName(name);
+    if (!name) el.value = v.S[id].name;
+    else if (other && other !== id) { toast(`„${name}“ gibt es schon. Zum Zusammenführen „Zusammenlegen“ nutzen.`); el.value = v.S[id].name; }
+    else if (name !== v.S[id].name) { v.S[id].name = name; touch(id, "name"); }
+  }
+  else if (el.classList.contains("note")) { if (el.value.trim() !== v.S[id].note) { v.S[id].note = el.value.trim(); touch(id, "note"); } }
+  else if (el.classList.contains("target")) setTarget(id, el.value);
+  else if (el.classList.contains("dietsel")) { v.S[id].diet = el.value; touch(id, "diet"); }
+  else return;
+  render();
+});
+
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); save(); }
+});
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") poll(); });
+$("#q").addEventListener("input", (e) => { q = e.target.value; render(); });
+window.addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
+window.addEventListener("pagehide", closeSession);
+route();
+</script>
+</body>
+</html>

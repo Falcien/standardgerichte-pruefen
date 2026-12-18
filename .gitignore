@@ -1,0 +1,18 @@
+# Persönliche Daten und Einstellungen: nie veröffentlichen
+pruefungen/
+einstellungen.json
+laeufe/*
+!laeufe/beispiel/
+
+# Entwurf mit echten Daten, nur lokal
+mockup/
+
+# Technisches
+__pycache__/
+*.pyc
+.*.tmp
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
