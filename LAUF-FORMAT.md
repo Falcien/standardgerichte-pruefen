@@ -1,8 +1,7 @@
 # Format eines Laufs
 
 Ein **Lauf** ist ein Ordner, in dem ein Sprachmodell Mensagerichte Standardgerichten zugeordnet
-hat und dabei neue Standardgerichte vorschlagen durfte. Ein vollständiges Beispiel mit
-erfundenen Daten liegt in [`laeufe/beispiel/`](laeufe/beispiel).
+hat und dabei neue Standardgerichte vorschlagen durfte.
 
 Weitergegeben wird ein Lauf am einfachsten als ZIP-Datei. Eine ZIP-Datei darf mehrere Läufe
 enthalten: Jeder Ordner darin, der eine `labels.csv` hat, wird beim Import eine eigene Prüfung.

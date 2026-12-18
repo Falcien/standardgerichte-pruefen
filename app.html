@@ -285,9 +285,11 @@ h2.sec .foot { margin: 0; font-weight: 400; }
         <input type="file" id="zipinput" accept=".zip,application/zip" multiple hidden>
         <input type="file" id="uploadinput" webkitdirectory multiple hidden>
       </div>
+      <div id="laeufe-box" hidden>
       <h2 class="sec">Bereitliegende Läufe</h2>
       <p class="foot" style="margin:-4px 0 10px" id="start-laeufe-ort"></p>
       <div class="tablewrap"><table><thead><tr><th>Lauf</th><th>Erstellt</th><th class="c-num">Mensagerichte</th><th class="c-num">Neue Vorschläge</th><th></th></tr></thead><tbody id="start-laeufe"></tbody></table></div>
+      </div>
       <h2 class="sec">Speicherort</h2>
       <div class="importbox"><div>Deine Prüfungen liegen in <code class="p" id="ort"></code></div>
         <div class="uploadrow"><button class="btn small" data-ort="oeffnen">Im Ordner anzeigen</button><button class="btn small" data-ort="dialog">Anderen Ordner wählen …</button></div></div>
@@ -639,7 +641,8 @@ async function showStart() {
         <td class="muted">${fmtWhen(p.gespeichert_am)} · ${esc(p.gespeichert_von)}</td><td class="c-act"><button class="btn small" data-open="${esc(p.id)}">Öffnen</button></td></tr>`).join("")
       || `<tr class="empty-row"><td colspan="5">Noch keine Prüfung. Importiere unten die Daten, die du bekommen hast.</td></tr>`;
     const imported = new Map(liste.map((p) => [p.quelle, p]));
-    $("#start-laeufe-ort").innerHTML = INFO.laeufe ? `Laufordner, die im Ordner <code class="p">${esc(INFO.laeufe)}</code> liegen. Zum Ausprobieren gibt es den Beispiel-Lauf.` : "";
+    $("#start-laeufe-ort").innerHTML = INFO.laeufe ? `Laufordner, die im Ordner <code class="p">${esc(INFO.laeufe)}</code> liegen.` : "";
+    $("#laeufe-box").hidden = !laeufe.length;
     $("#start-laeufe").innerHTML = laeufe.map((l) => {
       const p = imported.get(l.name);
       return `<tr><td class="mono">${esc(l.name)}</td><td class="muted">${fmtWhen(l.erstellt)}</td><td class="c-num">${l.n_items ?? "–"}</td><td class="c-num">${l.n_neu ?? "–"}</td>

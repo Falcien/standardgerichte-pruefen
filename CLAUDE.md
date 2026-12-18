@@ -81,7 +81,8 @@ Startseite → Speicherort wählen (nur beim ersten Mal) → Daten importieren �
 **Daten importieren:** Die Person wählt auf der Startseite „ZIP-Datei wählen …“ (oder „Ordner
 wählen …“) und dort die erhaltene Datei. Findet sie die Datei nicht, such sie mit ihr (meist
 im Ordner Downloads). Du kannst die Daten auch bereitlegen: ZIP-Datei nach `laeufe/<Name>/`
-entpacken; danach steht der Lauf auf der Startseite unter „Bereitliegende Läufe“.
+entpacken (Ordner `laeufe/` dafür anlegen); danach steht der Lauf auf der Startseite unter
+„Bereitliegende Läufe“. Diese Liste erscheint nur, wenn dort ein Lauf liegt.
 Format eines Laufs: `LAUF-FORMAT.md`. Ergebnis zurückschicken: „Exportieren“ (Excel).
 
 ## Hilfe bei Problemen

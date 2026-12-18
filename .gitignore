@@ -1,8 +1,7 @@
 # Persönliche Daten und Einstellungen: nie veröffentlichen
 pruefungen/
 einstellungen.json
-laeufe/*
-!laeufe/beispiel/
+laeufe/
 
 # Entwurf mit echten Daten, nur lokal
 mockup/

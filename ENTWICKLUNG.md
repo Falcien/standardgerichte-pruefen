@@ -12,7 +12,6 @@ Python-Standardbibliothek (ab 3.9).
 | `lauf.py` | Import eines Laufordners (siehe `LAUF-FORMAT.md`) und „Ähnliche Standardgerichte“ |
 | `xlsx.py` | kleiner Excel-Schreiber |
 | `app.html` | die Oberfläche; wird bei jedem Aufruf frisch gelesen |
-| `laeufe/beispiel/` | Beispiel-Lauf mit erfundenen Daten |
 
 Nach Änderungen an Python-Dateien den Server neu starten (`python server.py --beenden`, dann
 `python server.py`).

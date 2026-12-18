@@ -48,8 +48,7 @@ Der Browser öffnet sich mit `http://127.0.0.1:8765`.
 
 1. **Startseite:** zeigt deine Prüfungen. Unter „Daten importieren“ holst du neue Daten
    herein (ZIP-Datei oder Ordner). Eine ZIP-Datei darf auch mehrere Läufe enthalten; dann
-   entsteht für jeden eine Prüfung. Zum Ausprobieren gibt es unter „Bereitliegende Läufe“
-   einen **Beispiel-Lauf** mit erfundenen Gerichten.
+   entsteht für jeden eine Prüfung.
 2. **Standardgerichte:** Für jeden Vorschlag eine Entscheidung wählen. Mit dem Pfeil links
    klappst du eine Zeile auf und siehst die zugeordneten Mensagerichte, die Begründung des
    Modells, ähnliche Standardgerichte (ein Klick legt zusammen) und die Eigenschaften.
